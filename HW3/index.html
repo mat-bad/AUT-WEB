@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>داشبورد پایش HTTP</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">HTTP</div>
+        <div>
+          <h1>داشبورد پایش HTTP</h1>
+          <p class="brand-sub">مدیریت آدرس‌ها، آمار روزانه و هشدارها</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="api-base-display" class="api-base-badge" title="آدرس پایهٔ سرور API"></span>
+        <span id="user-badge" class="user-badge" hidden></span>
+        <button id="logout-button" class="btn btn-ghost" type="button" hidden>خروج از حساب</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- ==================== Authentication ==================== -->
+      <section id="auth-view" class="view" aria-labelledby="auth-heading">
+        <h2 id="auth-heading" class="sr-only">ورود و ثبت‌نام</h2>
+        <p id="auth-feedback" class="notice" role="status" hidden></p>
+
+        <div class="auth-grid">
+          <article class="card">
+            <h3>ورود به حساب</h3>
+            <p class="card-sub">با حساب کاربری خود وارد داشبورد شوید.</p>
+            <form id="login-form" novalidate>
+              <div class="field">
+                <label for="login-username">نام کاربری</label>
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  minlength="3"
+                  maxlength="32"
+                  pattern="[A-Za-z0-9_]+"
+                  required
+                  placeholder="مثلاً demo_user"
+                />
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="login-password">گذرواژه</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  minlength="8"
+                  maxlength="64"
+                  required
+                  placeholder="حداقل ۸ کاراکتر"
+                />
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <p class="form-error" role="alert" hidden></p>
+              <button id="login-submit" class="btn btn-primary btn-block" type="submit">ورود</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <h3>ثبت‌نام کاربر جدید</h3>
+            <p class="card-sub">
+              نام کاربری ۳ تا ۳۲ کاراکتر شامل حروف انگلیسی، رقم و زیرخط؛ گذرواژه ۸ تا ۶۴ کاراکتر.
+            </p>
+            <form id="register-form" novalidate>
+              <div class="field">
+                <label for="register-username">نام کاربری</label>
+                <input
+                  id="register-username"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  minlength="3"
+                  maxlength="32"
+                  pattern="[A-Za-z0-9_]+"
+                  required
+                  placeholder="مثلاً demo_user"
+                />
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="register-password">گذرواژه</label>
+                <input
+                  id="register-password"
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="64"
+                  required
+                  placeholder="حداقل ۸ کاراکتر"
+                />
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <p class="form-error" role="alert" hidden></p>
+              <button id="register-submit" class="btn btn-secondary btn-block" type="submit">ثبت‌نام</button>
+            </form>
+            <div id="register-result" class="result-box" hidden></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== Dashboard ==================== -->
+      <section id="dashboard-view" class="view" hidden aria-label="داشبورد">
+        <section id="urls-panel" class="panel" aria-labelledby="urls-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="urls-heading">آدرس‌های تحت پایش</h2>
+              <p id="urls-summary" class="panel-sub"></p>
+            </div>
+            <button id="refresh-urls-button" class="btn btn-secondary" type="button">
+              دریافت مجدد فهرست
+            </button>
+          </div>
+
+          <form id="create-url-form" class="create-form" novalidate>
+            <h3>ثبت آدرس جدید</h3>
+            <div class="form-grid">
+              <div class="field field-wide">
+                <label for="create-url">آدرس اینترنتی</label>
+                <input
+                  id="create-url"
+                  name="url"
+                  type="url"
+                  inputmode="url"
+                  maxlength="2048"
+                  required
+                  placeholder="https://example.com"
+                  dir="ltr"
+                />
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="create-interval">بازهٔ پایش (ثانیه)</label>
+                <input
+                  id="create-interval"
+                  name="interval_seconds"
+                  type="number"
+                  min="30"
+                  max="300"
+                  step="1"
+                  value="30"
+                  required
+                />
+                <span class="field-hint">عدد صحیح بین ۳۰ تا ۳۰۰</span>
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="create-threshold">آستانهٔ خطا</label>
+                <input
+                  id="create-threshold"
+                  name="failure_threshold"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="3"
+                  required
+                />
+                <span class="field-hint">عدد صحیح بین ۰ تا ۱۰۰</span>
+                <span class="field-error" aria-live="polite"></span>
+              </div>
+              <div class="field field-actions">
+                <button id="create-url-submit" class="btn btn-primary" type="submit">ثبت آدرس</button>
+              </div>
+            </div>
+            <p class="form-error" role="alert" hidden></p>
+            <p class="hint">هر کاربر حداکثر می‌تواند ۲۰ آدرس ثبت کند.</p>
+          </form>
+
+          <div id="urls-result" class="result-box" hidden aria-live="polite"></div>
+
+          <div id="urls-list" class="urls-list" aria-live="polite"></div>
+        </section>
+
+        <section id="monitor-panel" class="panel" aria-labelledby="monitor-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="monitor-heading">آمار و هشدارهای آدرس</h2>
+              <p class="panel-sub">آدرس مورد نظر را انتخاب کنید تا آمار روزانه و فهرست هشدارهای آن نمایش داده شود.</p>
+            </div>
+            <div class="field select-field">
+              <label for="selected-url-select">آدرس انتخاب‌شده</label>
+              <select id="selected-url-select"></select>
+            </div>
+          </div>
+
+          <div class="monitor-grid">
+            <article class="subpanel" id="stats-panel" aria-labelledby="stats-heading">
+              <h3 id="stats-heading">آمار روزانه (UTC)</h3>
+              <form id="stats-form" class="stats-form" novalidate>
+                <div class="field">
+                  <label for="stats-date">تاریخ</label>
+                  <input id="stats-date" name="date" type="date" required />
+                </div>
+                <button id="stats-submit" class="btn btn-primary" type="submit">دریافت آمار</button>
+              </form>
+              <p id="stats-error" class="form-error" role="alert" hidden></p>
+              <div id="stats-output" class="stats-output" aria-live="polite"></div>
+            </article>
+
+            <article class="subpanel" id="alerts-panel" aria-labelledby="alerts-heading">
+              <div class="subpanel-head">
+                <h3 id="alerts-heading">فهرست هشدارها</h3>
+                <button id="refresh-alerts-button" class="btn btn-small btn-secondary" type="button">
+                  به‌روزرسانی هشدارها
+                </button>
+              </div>
+              <div id="alerts-output" class="alerts-output" aria-live="polite"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== Server settings ==================== -->
+      <details class="panel settings-panel" id="server-settings">
+        <summary>تنظیمات آدرس سرور API</summary>
+        <form id="server-form" class="settings-form" novalidate>
+          <div class="field field-wide">
+            <label for="api-base-input">آدرس پایهٔ سرور</label>
+            <input id="api-base-input" name="apiBaseUrl" type="url" dir="ltr" placeholder="http://localhost:4010" />
+            <span class="field-hint">
+              پیش‌فرض: <code>http://localhost:4010</code> (سرور شبیه‌سازی‌شدهٔ Prism). برای تمرین ۴ این مقدار را روی
+              <code>http://localhost:8080</code> قرار دهید.
+            </span>
+          </div>
+          <div class="settings-actions">
+            <button class="btn btn-primary btn-small" type="submit">ذخیره</button>
+            <button id="reset-server-button" class="btn btn-secondary btn-small" type="button">بازگشت به پیش‌فرض</button>
+          </div>
+          <p class="hint">
+            می‌توانید بدون ویرایش فایل، از پارامتر <code>?api=http://localhost:8080</code> در آدرس صفحه هم استفاده کنید.
+          </p>
+          <p id="server-feedback" class="settings-feedback" role="status"></p>
+        </form>
+      </details>
+    </main>
+
+    <!-- ==================== Edit URL dialog ==================== -->
+    <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-dialog-title">
+      <form id="edit-url-form" novalidate>
+        <h3 id="edit-dialog-title">ویرایش تنظیمات پایش</h3>
+        <p class="dialog-url">
+          آدرس: <span id="edit-url-text" class="url-address" dir="ltr"></span>
+        </p>
+        <p class="hint">تغییر خود آدرس اینترنتی در این عملیات مجاز نیست.</p>
+        <div class="field">
+          <label for="edit-interval">بازهٔ پایش (ثانیه)</label>
+          <input id="edit-interval" name="interval_seconds" type="number" min="30" max="300" step="1" required />
+          <span class="field-hint">عدد صحیح بین ۳۰ تا ۳۰۰</span>
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="edit-threshold">آستانهٔ خطا</label>
+          <input id="edit-threshold" name="failure_threshold" type="number" min="0" max="100" step="1" required />
+          <span class="field-hint">عدد صحیح بین ۰ تا ۱۰۰</span>
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button id="edit-save-button" class="btn btn-primary" type="submit">ذخیرهٔ تغییرات</button>
+          <button id="edit-cancel-button" class="btn btn-secondary" type="button">انصراف</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="app-footer">
+      <p>تمرین سوم – مهندسی اینترنت، پاییز ۱۴۰۵</p>
+    </footer>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
